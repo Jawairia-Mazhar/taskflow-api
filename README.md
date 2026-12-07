@@ -4,3 +4,8 @@
 - Problem: uv not on PATH → full path workaround
 - Fix: (pending, fix later after restart)
 - Teaching note: students will likely hit PATH issues on Windows. Show them the full-path command first.
+
+TaskCreate is the input shape. Pydantic checks it, so a missing title gets rejected with a 422 error automatically.
+Task adds an id for the stored version.
+tasks is a plain Python list. It lives in memory, so it resets when the server restarts. That's intentional until Day 6.
+status_code=201 tells the client the resource was created.
