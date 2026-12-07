@@ -24,3 +24,6 @@ DELETE /tasks/1. Expect 204. Then GET /tasks should be empty.
 
 Problem: PATCH and DELETE returned 404 in /docs. Cause: the id no longer existed. Fix: use an id from GET /tasks.
 Problem: <id> typed literally gives 422. Teaching point: FastAPI validates path parameters before your code runs.
+
+async def: marks a function that can pause while waiting, such as for a database, so the server can handle other requests meanwhile. In this code it changes nothing yet, because nothing waits.
+Decorator: @app.get(...) registers the function as the handler for that URL and method. It wraps the function without changing its body.

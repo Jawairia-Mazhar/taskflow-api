@@ -24,15 +24,17 @@ def find_task(task_id: int) -> Task:
     raise HTTPException(status_code=404, detail="Task not found")
 
 @app.get("/health")
-def health():
+async def health():
     return {"status": "ok"}
 
 @app.get("/tasks", response_model=list[Task])
-def list_tasks():
-    return tasks
+async def list_tasks(done: bool | None = None):
+    if done is None:
+        return tasks
+    return [task for task in tasks if task.done == done]
 
 @app.post("/tasks", response_model=Task, status_code=status.HTTP_201_CREATED)
-def create_task(payload: TaskCreate):
+async def create_task(payload: TaskCreate):
     global next_id
     task = Task(id=next_id, **payload.model_dump())
     next_id += 1
@@ -40,11 +42,11 @@ def create_task(payload: TaskCreate):
     return task
 
 @app.get("/tasks/{task_id}", response_model=Task)
-def get_task(task_id: int):
+async def get_task(task_id: int):
     return find_task(task_id)
 
 @app.patch("/tasks/{task_id}", response_model=Task)
-def update_task(task_id: int, payload: TaskUpdate):
+async def update_task(task_id: int, payload: TaskUpdate):
     task = find_task(task_id)
     changes = payload.model_dump(exclude_unset=True)
     for field, value in changes.items():
@@ -52,6 +54,6 @@ def update_task(task_id: int, payload: TaskUpdate):
     return task
 
 @app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_task(task_id: int):
+async def delete_task(task_id: int):
     task = find_task(task_id)
     tasks.remove(task)
