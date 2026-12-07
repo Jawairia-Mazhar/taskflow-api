@@ -14,3 +14,13 @@ find_task is a helper function. Three routes need the same lookup, so it lives i
 HTTPException(404) is how FastAPI returns "not found." It's raised, not returned.
 TaskUpdate has optional fields. exclude_unset=True means PATCH only changes the fields the client actually sent.
 204 means success with no body, which is the usual response for DELETE.
+
+Test in /docs
+POST /tasks with {"title": "Write notes"}. Expect 201.
+GET /tasks/1. Expect the task. If the id is different, use the id from the response.
+PATCH /tasks/1 with {"done": true}. Expect the task with done: true and the title unchanged.
+GET /tasks/999. Expect 404. Note this in your notes.
+DELETE /tasks/1. Expect 204. Then GET /tasks should be empty.
+
+Problem: PATCH and DELETE returned 404 in /docs. Cause: the id no longer existed. Fix: use an id from GET /tasks.
+Problem: <id> typed literally gives 422. Teaching point: FastAPI validates path parameters before your code runs.
