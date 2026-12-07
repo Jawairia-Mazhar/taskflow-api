@@ -27,3 +27,7 @@ Problem: <id> typed literally gives 422. Teaching point: FastAPI validates path 
 
 async def: marks a function that can pause while waiting, such as for a database, so the server can handle other requests meanwhile. In this code it changes nothing yet, because nothing waits.
 Decorator: @app.get(...) registers the function as the handler for that URL and method. It wraps the function without changing its body.
+
+Built: done filter on GET /tasks, all routes async def
+Problem: ?done=true returned nothing. Cause: no completed tasks existed yet. Fix: create one with "done": true.
+Teaching note: async def changes nothing here because nothing waits. It matters once a database call is added on Day 6.
