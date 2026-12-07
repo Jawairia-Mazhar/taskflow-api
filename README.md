@@ -9,3 +9,8 @@ TaskCreate is the input shape. Pydantic checks it, so a missing title gets rejec
 Task adds an id for the stored version.
 tasks is a plain Python list. It lives in memory, so it resets when the server restarts. That's intentional until Day 6.
 status_code=201 tells the client the resource was created.
+
+find_task is a helper function. Three routes need the same lookup, so it lives in one place.
+HTTPException(404) is how FastAPI returns "not found." It's raised, not returned.
+TaskUpdate has optional fields. exclude_unset=True means PATCH only changes the fields the client actually sent.
+204 means success with no body, which is the usual response for DELETE.

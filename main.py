@@ -1,4 +1,4 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
 
 app = FastAPI()
@@ -7,11 +7,21 @@ class TaskCreate(BaseModel):
     title: str
     done: bool = False
 
+class TaskUpdate(BaseModel):
+    title: str | None = None
+    done: bool | None = None
+
 class Task(TaskCreate):
     id: int
 
 tasks: list[Task] = []
 next_id = 1
+
+def find_task(task_id: int) -> Task:
+    for task in tasks:
+        if task.id == task_id:
+            return task
+    raise HTTPException(status_code=404, detail="Task not found")
 
 @app.get("/health")
 def health():
@@ -28,3 +38,20 @@ def create_task(payload: TaskCreate):
     next_id += 1
     tasks.append(task)
     return task
+
+@app.get("/tasks/{task_id}", response_model=Task)
+def get_task(task_id: int):
+    return find_task(task_id)
+
+@app.patch("/tasks/{task_id}", response_model=Task)
+def update_task(task_id: int, payload: TaskUpdate):
+    task = find_task(task_id)
+    changes = payload.model_dump(exclude_unset=True)
+    for field, value in changes.items():
+        setattr(task, field, value)
+    return task
+
+@app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_task(task_id: int):
+    task = find_task(task_id)
+    tasks.remove(task)
