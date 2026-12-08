@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
+from db import supabase
 
 app = FastAPI()
 
@@ -14,46 +15,39 @@ class TaskUpdate(BaseModel):
 class Task(TaskCreate):
     id: int
 
-tasks: list[Task] = []
-next_id = 1
-
-def find_task(task_id: int) -> Task:
-    for task in tasks:
-        if task.id == task_id:
-            return task
-    raise HTTPException(status_code=404, detail="Task not found")
-
 @app.get("/health")
 async def health():
     return {"status": "ok"}
 
 @app.get("/tasks", response_model=list[Task])
 async def list_tasks(done: bool | None = None):
-    if done is None:
-        return tasks
-    return [task for task in tasks if task.done == done]
+    query = supabase.table("tasks").select("*")
+    if done is not None:
+        query = query.eq("done", done)
+    return query.execute().data
 
 @app.post("/tasks", response_model=Task, status_code=status.HTTP_201_CREATED)
 async def create_task(payload: TaskCreate):
-    global next_id
-    task = Task(id=next_id, **payload.model_dump())
-    next_id += 1
-    tasks.append(task)
-    return task
+    result = supabase.table("tasks").insert(payload.model_dump()).execute()
+    return result.data[0]
 
 @app.get("/tasks/{task_id}", response_model=Task)
 async def get_task(task_id: int):
-    return find_task(task_id)
+    result = supabase.table("tasks").select("*").eq("id", task_id).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result.data[0]
 
 @app.patch("/tasks/{task_id}", response_model=Task)
 async def update_task(task_id: int, payload: TaskUpdate):
-    task = find_task(task_id)
     changes = payload.model_dump(exclude_unset=True)
-    for field, value in changes.items():
-        setattr(task, field, value)
-    return task
+    result = supabase.table("tasks").update(changes).eq("id", task_id).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result.data[0]
 
 @app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_task(task_id: int):
-    task = find_task(task_id)
-    tasks.remove(task)
+    result = supabase.table("tasks").delete().eq("id", task_id).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Task not found")
