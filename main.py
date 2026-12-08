@@ -1,8 +1,16 @@
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
 from db import supabase
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 class TaskCreate(BaseModel):
     title: str
