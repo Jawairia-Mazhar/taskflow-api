@@ -1,7 +1,9 @@
+import os
 from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from google import genai
 from pydantic import BaseModel
 from db import supabase
-from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
@@ -11,6 +13,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+gemini = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 class TaskCreate(BaseModel):
     title: str
@@ -39,6 +43,19 @@ async def create_task(payload: TaskCreate):
     result = supabase.table("tasks").insert(payload.model_dump()).execute()
     return result.data[0]
 
+
+@app.get("/tasks/summary")
+async def summarise_tasks():
+    result = supabase.table("tasks").select("*").execute()
+    titles = [f"- {t['title']} ({'done' if t['done'] else 'pending'})" for t in result.data]
+    if not titles:
+        return {"summary": "No tasks yet."}
+    response = gemini.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents="Summarise these tasks in two short sentences:\n" + "\n".join(titles),
+    )
+    return {"summary": response.text}
+
 @app.get("/tasks/{task_id}", response_model=Task)
 async def get_task(task_id: int):
     result = supabase.table("tasks").select("*").eq("id", task_id).execute()
@@ -59,3 +76,4 @@ async def delete_task(task_id: int):
     result = supabase.table("tasks").delete().eq("id", task_id).execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="Task not found")
+
