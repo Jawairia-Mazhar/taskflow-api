@@ -34,3 +34,5 @@ Teaching note: async def changes nothing here because nothing waits. It matters 
 
 Problem: permission denied for table tasks. Cause: the backend role had no table privileges. Fix: the grant statements in the SQL Editor.
 Teaching note: table privileges are a separate check from RLS. A new table may need the grant even when the key is correct.
+
+RUN COMMAND: Invoke-RestMethod http://127.0.0.1:8000/tasks
